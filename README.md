@@ -9,7 +9,7 @@ npx type-my-env
 ```
 
 This will generate a `type-my-env.d.ts` file in the `types` directory. To enable autocomplete
-from the new type definitions, add the directory `types` to the `typeRoots` compiler options
+from the new type definitions, add the file `./typestype-my-env.d.ts` to the `files` compiler options
 in your `tsconfig.json` file.
 
 Sample `.env`:
