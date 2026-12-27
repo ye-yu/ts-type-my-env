@@ -59,6 +59,8 @@ declare namespace NodeJS {
 }
 ```
 
+Environment names that aren't valid TypeScript identifiers are emitted as quoted keys. For example, `keys.key` becomes `"keys.key"?: string;`.
+
 Now, whenever you type your `process.env.` in your code editor, you will benefit
 from the typings autocomplete!
 

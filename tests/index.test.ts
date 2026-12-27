@@ -102,6 +102,15 @@ describe("DTS Generator", () => {
     assert.ok(!dts[1].match(/\/\*/g));
   });
 
+  it("should quote environment keys that are not valid TypeScript identifiers", () => {
+    const dts = compileToTypeScript(parseEnv("keys.key=value\nREGULAR_KEY=value"));
+
+    assert.deepStrictEqual(dts, [
+      '    "keys.key"?: string;',
+      "    REGULAR_KEY?: string;",
+    ]);
+  });
+
   it("should compile documented env", () => {
     const dts = compileToTypeScript(parseEnv(documentedEnv));
     assert.ok(dts[0].match(/\/\*/g));
