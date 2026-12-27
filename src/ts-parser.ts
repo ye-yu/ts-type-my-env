@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { API } from "typescript/sync";
-import { type Node } from "typescript/ast";
+import { type Node, type PropertySignatureDeclaration } from "typescript/ast";
 import {
   isIdentifier,
   isInterfaceDeclaration,
@@ -15,83 +15,72 @@ interface ParsedDeclaration {
   env: string;
 }
 
-export default async function parseDeclarationFile(
-  filename: string
-): Promise<ParsedDeclaration[]> {
-  const deferred: Function[] = []
-  const tsCode = await readFile(filename, { encoding: "utf8" });
-  const parsedEnv: ParsedDeclaration[] = [];
+function parsePropertySignature(
+  member: PropertySignatureDeclaration,
+  sourceText: string
+): ParsedDeclaration | undefined {
+  if (!isIdentifier(member.name)) {
+    return undefined;
+  }
 
-  try {
-    const api = new API();
-    deferred.push(api[Symbol.dispose].bind(api))
-    const parsedFile = api.createSourceFile(filename, tsCode);
-    deferred.push(parsedFile[Symbol.dispose].bind(parsedFile))
+  // Slice raw source text using node bounds instead of member.getFullText()
+  const fullMemberText = sourceText.slice(member.pos, member.end);
+  const jsDocContent = fullMemberText.match(/^\s*\/\*\*([\s\S]*?)\*\//)?.[1];
+  const jsDocJoined = jsDocContent?.replace(/^\s*\* ?/gm, "").trim();
 
-    const { sourceFile } = parsedFile;
+  return {
+    jsDocJoined,
+    inlineComments: fullMemberText.match(/\/\/[^\n]*/gm),
+    env: member.name.text,
+  };
+}
 
-    function parseProcessEnv(node: Node): void {
-      if (
-        !isModuleDeclaration(node) ||
-        !isIdentifier(node.name) ||
-        node.name.text !== "NodeJS" ||
-        !node.body ||
-        !isModuleBlock(node.body)
-      ) {
-        return;
-      }
+function parseProcessEnv(node: Node, sourceText: string): ParsedDeclaration[] {
+  if (
+    !isModuleDeclaration(node) ||
+    !isIdentifier(node.name) ||
+    node.name.text !== "NodeJS" ||
+    !node.body ||
+    !isModuleBlock(node.body)
+  ) {
+    return [];
+  }
 
-      for (const statement of node.body.statements) {
-        if (
-          !isInterfaceDeclaration(statement) ||
-          statement.name.text !== "ProcessEnv"
-        ) {
-          continue;
-        }
+  const declarations: ParsedDeclaration[] = [];
 
-        for (const member of statement.members) {
-          if (
-            !isPropertySignatureDeclaration(member) ||
-            !member.name ||
-            !isIdentifier(member.name)
-          ) {
-            continue;
-          }
-
-          // Slice raw source text using node bounds instead of member.getFullText()
-          const fullMemberText = tsCode.slice(member.pos, member.end);
-
-          const jsDocContent = fullMemberText.match(
-            /^\s*\/\*\*([\s\S]*?)\*\//
-          )?.[1];
-          const jsDocJoined = jsDocContent
-            ?.replace(/^\s*\* ?/gm, "")
-            .trim();
-          const inlineComments = fullMemberText.match(/\/\/[^\n]*/gm);
-
-          parsedEnv.push({
-            jsDocJoined,
-            inlineComments,
-            env: member.name.text,
-          });
-        }
-      }
+  for (const statement of node.body.statements) {
+    if (
+      !isInterfaceDeclaration(statement) ||
+      statement.name.text !== "ProcessEnv"
+    ) {
+      continue;
     }
 
-    // Walk top-level statements (or call sourceFile.forEachChild(parseProcessEnv))
-    for (const statement of sourceFile.statements) {
-      parseProcessEnv(statement);
-    }
+    for (const member of statement.members) {
+      if (!isPropertySignatureDeclaration(member)) {
+        continue;
+      }
 
-  } finally {
-    for (const fn of deferred) {
-      try {
-        fn()
-      } catch (error) {
-        console.error("Deferred fn error:", error)
+      const declaration = parsePropertySignature(member, sourceText);
+      if (declaration) {
+        declarations.push(declaration);
       }
     }
   }
 
-  return parsedEnv;
+  return declarations;
+}
+
+export default async function parseDeclarationFile(
+  filename: string
+): Promise<ParsedDeclaration[]> {
+  const sourceText = await readFile(filename, { encoding: "utf8" });
+
+  // Dispose in reverse creation order so the source file releases before its API.
+  using api = new API();
+  using parsedFile = api.createSourceFile(filename, sourceText);
+
+  return parsedFile.sourceFile.statements.flatMap((statement) =>
+    parseProcessEnv(statement, sourceText)
+  );
 }
