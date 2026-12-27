@@ -9,7 +9,7 @@ npx type-my-env
 ```
 
 This will generate a `type-my-env.d.ts` file in the `types` directory. To enable autocomplete
-from the new type definitions, add the directory `types` to the `typeRoots` compiler options
+from the new type definitions, add the file `./typestype-my-env.d.ts` to the `files` compiler options
 in your `tsconfig.json` file.
 
 Sample `.env`:
@@ -59,6 +59,8 @@ declare namespace NodeJS {
 }
 ```
 
+Environment names that aren't valid TypeScript identifiers are emitted as quoted keys. For example, `keys.key` becomes `"keys.key"?: string;`.
+
 Now, whenever you type your `process.env.` in your code editor, you will benefit
 from the typings autocomplete!
 
@@ -73,3 +75,14 @@ This option will generate the .env based on the declaration file instead. This w
 ## -c | --create ENV_NAME
 
 This will create a variable to your `.env` file, and then update the type declaration file.
+
+# Build and publish
+
+Build the TypeScript CLI before publishing:
+
+```bash
+npm run build
+npm publish
+```
+
+Only the compiled `dist` output, this README, and the license are included in the published package.

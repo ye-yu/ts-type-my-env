@@ -1,3 +1,5 @@
+#!/usr/bin/env node
+
 import path from "path";
 import {
   appendFileSync,
@@ -6,15 +8,20 @@ import {
   readFileSync,
   writeFileSync,
 } from "fs";
-import { parseEnv, ParseResult } from "./dotenv-parser.js";
-import { createType } from "./dts.util.js";
+import { parseEnv } from "./dotenv-parser.ts";
+import { createType } from "./dts.util.ts";
 import { ArgumentParser } from "argparse";
 import chalk from "chalk";
-import _packageJson from "./package.cjs";
-const packageJson = await _packageJson;
-import parseDeclarationFile from "./ts-parser.cjs";
-import { createConsoleLogger } from "./console.js";
+import parseDeclarationFile from "./ts-parser.ts";
+import { createConsoleLogger } from "./console.ts";
 
+interface PackageMetadata {
+  version: string;
+}
+
+const packageJson: PackageMetadata = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8")
+);
 const console = createConsoleLogger();
 
 process.on("uncaughtException", (e) => {
@@ -42,11 +49,7 @@ argparser.add_argument("-c", "--create", {
 
 argparser.add_argument("-v", "--version", {
   action: "version",
-  version: `type-my-env v${
-    packageJson.version
-  } - https://github.com/ye-yu/ts-type-my-env${
-    packageJson.buildhash ? ` (${packageJson.buildhash})` : ""
-  }`,
+  version: `type-my-env v${packageJson.version} - https://github.com/ye-yu/ts-type-my-env`,
 });
 
 const parsedArgs = argparser.parse_args();
@@ -147,8 +150,7 @@ if (parsedArgs.ENV) {
   } else {
     appendFileSync(
       dotenvPath,
-      `${content.at(-1) === "\n" || content.length === 0 ? "" : "\n"}${
-        parsedArgs.ENV
+      `${content.at(-1) === "\n" || content.length === 0 ? "" : "\n"}${parsedArgs.ENV
       }=`,
       {
         encoding: "utf8",

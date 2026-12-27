@@ -1,4 +1,4 @@
-import { ParseResult } from "./dotenv-parser.js";
+import type { ParseResult } from "./dotenv-parser.ts";
 
 const template = `// generated using \`npx type-my-env\`
 // Autocomplete your environment variables!
@@ -14,6 +14,7 @@ declare namespace NodeJS {
 `;
 
 const indentation = "    ";
+const identifierName = /^[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u;
 
 export function createType(dotenvFile: ParseResult[]) {
   const vars = compileToTypeScript(dotenvFile);
@@ -43,7 +44,8 @@ export function compileToTypeScript(dotenvFile: ParseResult[]) {
       ts += "\n";
     }
 
-    ts += `${indentation}${key}?: string;`;
+    const propertyName = identifierName.test(key) ? key : JSON.stringify(key);
+    ts += `${indentation}${propertyName}?: string;`;
     return ts;
   });
 }
