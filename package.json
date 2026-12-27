@@ -1,6 +1,6 @@
 {
   "name": "type-my-env",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Generate typings for your .env! Remember to add the directory `types` into your `typeRoots` in your tsconfig file.",
   "main": "dist/index.js",
   "type": "module",
