@@ -10,7 +10,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test ./tests",
+    "test": "node --test",
     "build": "tsc -p tsconfig.build.json",
     "start": "npm run build && node dist/index.js"
   },
