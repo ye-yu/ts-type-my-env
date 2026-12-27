@@ -74,13 +74,27 @@ function parseProcessEnv(node: Node, sourceText: string): ParsedDeclaration[] {
 export default async function parseDeclarationFile(
   filename: string
 ): Promise<ParsedDeclaration[]> {
+  const deferred: Function[] = []
   const sourceText = await readFile(filename, { encoding: "utf8" });
 
   // Dispose in reverse creation order so the source file releases before its API.
-  using api = new API();
-  using parsedFile = api.createSourceFile(filename, sourceText);
+  try {
+    const api = new API();
+    deferred.push(api[Symbol.dispose].bind(api))
+    const parsedFile = api.createSourceFile(filename, sourceText);
+    deferred.push(parsedFile[Symbol.dispose].bind(parsedFile))
 
-  return parsedFile.sourceFile.statements.flatMap((statement) =>
-    parseProcessEnv(statement, sourceText)
-  );
+    return parsedFile.sourceFile.statements.flatMap((statement) =>
+      parseProcessEnv(statement, sourceText)
+    );
+
+  } finally {
+    for (const fn of deferred) {
+      try {
+        fn()
+      } catch (error) {
+        console.warn("Error at running deferred fn", error)
+      }
+    }
+  }
 }
