@@ -1,4 +1,4 @@
-import { ParseResult } from "./dotenv-parser.js";
+import type { ParseResult } from "./dotenv-parser.ts";
 
 const template = `// generated using \`npx type-my-env\`
 // Autocomplete your environment variables!

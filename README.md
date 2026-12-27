@@ -73,3 +73,14 @@ This option will generate the .env based on the declaration file instead. This w
 ## -c | --create ENV_NAME
 
 This will create a variable to your `.env` file, and then update the type declaration file.
+
+# Build and publish
+
+Build the TypeScript CLI before publishing:
+
+```bash
+npm run build
+npm publish
+```
+
+Only the compiled `dist` output, this README, and the license are included in the published package.
